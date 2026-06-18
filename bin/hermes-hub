@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+set -u
+
+# chatgpt-hermes-bridge local helper.
+# Non-destructive wrapper for common Hermes/DevSpace checks.
+
+export PATH="${HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:${PATH:-}"
+
+command_name="${1:-status}"
+shift || true
+
+print_header() {
+  printf '\n== %s ==\n' "$1"
+}
+
+find_command() {
+  command -v "$1" 2>/dev/null || true
+}
+
+print_command_path() {
+  local name="$1"
+  local found
+  found="$(find_command "$name")"
+  if [ -n "$found" ]; then
+    printf 'OK   %-14s %s\n' "$name" "$found"
+  else
+    printf 'MISS %-14s not found in PATH\n' "$name"
+  fi
+}
+
+run_if_available() {
+  local label="$1"
+  shift
+  local executable="$1"
+
+  print_header "$label"
+  if command -v "$executable" >/dev/null 2>&1; then
+    "$@"
+  else
+    printf 'missing command: %s\n' "$executable"
+    return 127
+  fi
+}
+
+show_usage() {
+  cat <<'EOF'
+Usage:
+  hermes-hub status
+  hermes-hub gateway
+  hermes-hub self-test
+  hermes-hub bridge-status
+
+Commands:
+  status         Show local command availability and Hermes health when available.
+  gateway        Run: codex-hermes gateway status --deep
+  self-test      Run: codex-hermes self-test
+  bridge-status  Run: codex-hermes bridge-status
+
+This wrapper is status-only and avoids destructive operations.
+EOF
+}
+
+status() {
+  print_header "ChatGPT Hermes Bridge"
+  printf 'chain: ChatGPT -> DevSpace MCP -> local shell/workspace -> Hermes CLI -> local agent runtime\n'
+
+  print_header "Hermes commands"
+  print_command_path codex-hermes
+  print_command_path hermes-check
+  print_command_path hermes
+
+  print_header "Optional system tools"
+  print_command_path diskutil
+  print_command_path mount
+
+  print_header "Hermes check"
+  if command -v hermes-check >/dev/null 2>&1; then
+    hermes-check || true
+  else
+    printf 'skipped: hermes-check not found\n'
+  fi
+
+  print_header "Hermes fallback"
+  if command -v codex-hermes >/dev/null 2>&1; then
+    codex-hermes self-test || true
+  else
+    printf 'skipped: codex-hermes not found\n'
+  fi
+}
+
+case "$command_name" in
+  status)
+    status
+    ;;
+  gateway)
+    run_if_available "Gateway status" codex-hermes codex-hermes gateway status --deep
+    ;;
+  self-test)
+    run_if_available "Hermes self-test" codex-hermes codex-hermes self-test
+    ;;
+  bridge-status)
+    run_if_available "Bridge status" codex-hermes codex-hermes bridge-status
+    ;;
+  -h|--help|help)
+    show_usage
+    ;;
+  *)
+    printf 'unknown command: %s\n' "$command_name" >&2
+    show_usage >&2
+    exit 2
+    ;;
+esac

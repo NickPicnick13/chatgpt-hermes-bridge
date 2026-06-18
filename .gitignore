@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+.env
+.env.*
+*.log
+tmp/
+dist/
+.devspace/
+auth.json
+config.local.json
+
