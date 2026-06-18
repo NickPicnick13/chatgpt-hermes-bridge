@@ -35,11 +35,43 @@ run_if_available() {
 
   print_header "$label"
   if command -v "$executable" >/dev/null 2>&1; then
-    "$@"
+    local output
+    if output="$("$@" 2>&1)"; then
+      printf '%s\n' "$output" | sanitize_public_output
+    else
+      printf '%s\n' "$output" | sanitize_public_output
+      return 1
+    fi
   else
     printf 'missing command: %s\n' "$executable"
     return 127
   fi
+}
+
+sanitize_public_output() {
+  sed -E \
+    -e 's/\bPID[[:space:]]*[:=][[:space:]]*[0-9]+\b/PID: [redacted]/g' \
+    -e 's/\bPID[[:space:]]+[0-9]+\b/PID [redacted]/g' \
+    -e 's/@[A-Za-z0-9_]+/[@redacted]/g' \
+    -e 's/session_id=[A-Za-z0-9_:-]+/session_id=[redacted]/g' \
+    -e 's/ownerToken"[[:space:]]*:[[:space:]]*"[^"]+"/ownerToken":"[redacted]"/g' \
+    -e 's#/Users/[^[:space:]]+#/Users/[redacted]#g' \
+    -e 's#/Volumes/[^[:space:]]+#/Volumes/[redacted]#g' \
+    -e 's#https://[^[:space:]]+#https://[redacted]#g'
+}
+
+run_health_command() {
+  local tmpfile
+  tmpfile="$(mktemp -t hermes-hub-health.XXXXXX)"
+  if "$@" >"$tmpfile" 2>&1; then
+    sanitize_public_output <"$tmpfile" >/dev/null
+    rm -f "$tmpfile"
+    return 0
+  fi
+
+  sanitize_public_output <"$tmpfile" >/dev/null 2>&1 || true
+  rm -f "$tmpfile"
+  return 1
 }
 
 show_usage() {
@@ -73,18 +105,21 @@ status() {
   print_command_path diskutil
   print_command_path mount
 
-  print_header "Hermes check"
+  print_header "Hermes health execution"
   if command -v hermes-check >/dev/null 2>&1; then
-    hermes-check || true
+    if run_health_command hermes-check; then
+      printf 'OK   hermes-check executed successfully\n'
+    else
+      printf 'FAIL hermes-check returned a non-zero exit code\n'
+    fi
+  elif command -v codex-hermes >/dev/null 2>&1; then
+    if run_health_command codex-hermes self-test; then
+      printf 'OK   codex-hermes self-test executed successfully\n'
+    else
+      printf 'FAIL codex-hermes self-test returned a non-zero exit code\n'
+    fi
   else
-    printf 'skipped: hermes-check not found\n'
-  fi
-
-  print_header "Hermes fallback"
-  if command -v codex-hermes >/dev/null 2>&1; then
-    codex-hermes self-test || true
-  else
-    printf 'skipped: codex-hermes not found\n'
+    printf 'skipped: no Hermes health command found\n'
   fi
 }
 
