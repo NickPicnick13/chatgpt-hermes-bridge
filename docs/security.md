@@ -24,3 +24,6 @@ This bridge gives regular ChatGPT local reach through DevSpace. Treat a connecte
 
 This project does not add its own authentication layer. DevSpace handles MCP auth and workspace access. Hermes handles its own local runtime. This toolkit only provides wrappers and instructions.
 
+## Windows Boundary
+
+On Windows, keep the same security model. Use Bash-compatible shells such as Git Bash or WSL and keep the allowed roots narrow.

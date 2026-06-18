@@ -23,6 +23,19 @@ which mount || true
 
 If ChatGPT can open a workspace but cannot run shell commands or edit files, DevSpace is probably running with a reduced tool set. Restart DevSpace with the full local runtime enabled.
 
+## Windows shell commands fail
+
+DevSpace shell execution requires Bash-compatible tooling on Windows.
+
+Use one of:
+
+- Git Bash
+- WSL
+- MSYS2
+- Cygwin Bash
+
+Native PowerShell and `cmd.exe` are not supported for DevSpace shell execution yet.
+
 ## Hermes commands missing
 
 Check PATH from the DevSpace shell:

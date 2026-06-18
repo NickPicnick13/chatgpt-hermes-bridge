@@ -3,8 +3,16 @@
 This guide sets up the bridge:
 
 ```text
-Regular ChatGPT -> DevSpace MCP -> local shell/workspace -> Hermes CLI -> local agent runtime
+ChatGPT -> DevSpace MCP -> local shell/workspace -> Hermes CLI -> local agent runtime
 ```
+
+## Requirements
+
+- Node `>=20.12 <27`
+- npm
+- Git
+- Bash
+- a public HTTPS URL that forwards to the local DevSpace server
 
 ## 1. Install DevSpace
 
@@ -66,6 +74,15 @@ Example macOS environment:
 PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.local/bin:$PATH"
 ```
 
+Windows supported shells:
+
+- Git Bash
+- WSL
+- MSYS2
+- Cygwin Bash
+
+Windows PowerShell and `cmd.exe` are not enough for DevSpace shell execution.
+
 Then start DevSpace using your normal DevSpace server command.
 
 Why the macOS system paths matter:
@@ -78,7 +95,7 @@ Why the macOS system paths matter:
 
 Connect ChatGPT to the MCP URL shown by DevSpace. Do not publish that URL or commit it into this repository.
 
-## 8. First ChatGPT prompt
+## 8. First ChatGPT Prompt
 
 ```text
 Use DevSpace. Open workspace ~/Documents/Codex/DevSpace_Control.
@@ -88,7 +105,7 @@ Then run hermes-hub status and show the concise result.
 
 Change the path if your control workspace is somewhere else.
 
-## 9. Smoke test from ChatGPT
+## 9. Smoke Test From ChatGPT
 
 ```bash
 hermes-hub status
@@ -105,7 +122,7 @@ Expected result:
 - On macOS, `diskutil` resolves from `/usr/sbin`.
 - On macOS, `mount` resolves from `/sbin`.
 
-## 10. Repository verification
+## 10. Repository Verification
 
 From the repository root:
 
